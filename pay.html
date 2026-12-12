@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>الدفع — ملف القضية</title><link rel="stylesheet" href="/style.css"></head>
+<body><main>
+<header><h1>الدفع</h1></header>
+<p id="msg">جارٍ تحويلك إلى صفحة الدفع الآمنة…</p>
+<p id="back" hidden><a href="malafalqadiya://knet?r=cancelled">العودة إلى التطبيق</a></p>
+<form id="pay" method="post" enctype="application/x-www-form-urlencoded"></form>
+<script>
+// Opened by the app for one payment. Asks our server for that payment's checkout form, then sends the payer to the bank.
+(async () => {
+  const t = new URLSearchParams(location.search).get("t") || "";
+  const fail = (m) => { document.getElementById("msg").textContent = m; document.getElementById("back").hidden = false; };
+  if (!/^[A-Za-z0-9]{12,30}$/.test(t)) return fail("رابط الدفع غير صالح. يرجى العودة إلى التطبيق والمحاولة مرة أخرى.");
+  try {
+    const r = await fetch("https://qxvcpobeftruinhdfwna.supabase.co/functions/v1/knet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t }) });
+    if (r.status === 410) return fail("انتهت صلاحية طلب الدفع. يرجى العودة إلى التطبيق والمحاولة مرة أخرى.");
+    if (!r.ok) return fail("خدمة الدفع غير متاحة حاليًا. يرجى المحاولة لاحقًا.");
+    const d = await r.json(), f = document.getElementById("pay");
+    if (!/^https:\/\//.test(d.action)) return fail("خدمة الدفع غير متاحة حاليًا. يرجى المحاولة لاحقًا.");
+    f.action = d.action;
+    for (const [k, v] of Object.entries(d.fields)) { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; f.appendChild(i); }
+    f.submit();
+  } catch { fail("تعذّر الاتصال. يرجى التحقق من الإنترنت والمحاولة مرة أخرى."); }
+})();
+</script>
+</main></body>
+</html>
